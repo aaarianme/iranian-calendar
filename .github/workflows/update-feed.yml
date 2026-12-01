@@ -25,14 +25,18 @@ jobs:
 
       - run: python build_ics.py
 
-      - name: Commit if changed
+      # last-checked.txt changes every run, so every monthly run makes a
+      # commit. That keeps GitHub from disabling the schedule after 60 days
+      # without activity.
+      - name: Commit
         run: |
-          git add iranian-occasions.ics official-dates.json
+          date -u +%Y-%m-%d > last-checked.txt
+          git add iranian-occasions.ics official-dates.json last-checked.txt
           if git diff --cached --quiet; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update feed"
+          git commit -m "Monthly feed check"
           git push
