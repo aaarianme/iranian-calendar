@@ -1,0 +1,38 @@
+name: Update feed
+
+on:
+  schedule:
+    - cron: "17 9 1 * *"   # 09:17 UTC on the 1st of every month
+  workflow_dispatch:        # run by hand from the Actions tab
+  push:
+    branches: [main]
+    paths: [build_ics.py, requirements.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - run: python build_ics.py
+
+      - name: Commit if changed
+        run: |
+          git add iranian-occasions.ics official-dates.json
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update feed"
+          git push
